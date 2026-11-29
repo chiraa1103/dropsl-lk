@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DropSL.lk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Sinhala","Noto Sans Tamil",sans-serif}
+.l-si,.l-ta{font-family:"Noto Sans Sinhala","Noto Sans Tamil",system-ui,sans-serif;line-height:1.75}
+.l-si [class*="text-"],.l-ta [class*="text-"],.l-si [class*="leading-"],.l-ta [class*="leading-"]{line-height:1.7}
+.l-si button,.l-si input,.l-si select,.l-si textarea,.l-ta button,.l-ta input,.l-ta select,.l-ta textarea{font-family:inherit}</style>
+</head><body class="text-slate-800"><div id="root"></div>
+<script>
+const {useState,useMemo,useRef,useEffect}=React;
+const html=htm.bind(React.createElement);
+const fmt=n=>Math.round(n).toLocaleString('en-LK');
+const rateFor=n=>n<=5?0:n<=20?1:n<=100?2:3;
+const NOW=new Date(2026,10,28);
+/* ---- Supabase: fill in your project values (anon/public key ONLY — never service_role). Blank = offline demo using the same RPC contract. ---- */
+const SUPABASE_URL='',SUPABASE_ANON_KEY='';
+const supabaseClient=(SUPABASE_URL&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const PROMOS={DROPSL5:{p:5,high:false},BOOST10:{p:10,high:true}};
+const bonusFor=(mode,pri)=>{const b=mode==='High'?1000:100;return pri?Math.round(b*1.5):b};
+
+/* ---------- i18n: [EN, සිංහල, தமிழ்] ---------- */
+let LI=0;
+const LANGS=[['en','EN'],['si','සිං'],['ta','தமிழ்']];
+const T={
+months:[['January','February','March','April','May','June','July','August','September','October','November','December'],['ජනවාරි','පෙබරවාරි','මාර්තු','අප්‍රේල්','මැයි','ජූනි','ජූලි','අගෝස්තු','සැප්තැම්බර්','ඔක්තෝබර්','නොවැම්බර්','දෙසැම්බර්'],['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்']],
+r_Customer:['Customer','ගැනුම්කරු','வாங்குபவர்'],r_Seller:['Seller','විකුණුම්කරු','விற்பனையாளர்'],r_Admin:['Admin','පරිපාලක','நிர்வாகி'],
+prot1:['100% DropSL Buyer Protection','100% DropSL ගැනුම්කරු ආරක්ෂාව','100% DropSL வாங்குபவர் பாதுகாப்பு'],
+prot2:[' — Payment held safely until you confirm delivery with your 4-Digit PIN.',' — ඔබ 4-ඉලක්කම් PIN එකෙන් බෙදාහැරීම තහවුරු කරන තුරු ඔබේ මුදල් ආරක්ෂිතව තබාගන්නවා.',' — உங்கள் 4 இலக்க PIN மூலம் டெலிவரியை உறுதி செய்யும் வரை பணம் பாதுகாப்பாக வைக்கப்படும்.'],
+blocked:['Blocked: {r} detected. Keep everything inside DropSL.lk for your safety.','අවහිර කළා: {r} හඳුනාගත්තා. ඔබේ ආරක්ෂාවට සියල්ල DropSL.lk ඇතුළේම කරන්න.','தடுக்கப்பட்டது: {r} கண்டறியப்பட்டது. உங்கள் பாதுகாப்புக்காக எல்லாவற்றையும் DropSL.lk-க்குள்ளேயே வைத்துக்கொள்ளுங்கள்.'],
+b_email:['email or “@” handle','ඊමේල් හෝ “@” නමක්','மின்னஞ்சல் அல்லது “@” பெயர்'],b_url:['link / URL','ලින්ක් / URL','இணைப்பு / URL'],b_social:['social media name','සමාජ මාධ්‍ය නමක්','சமூக வலைதளப் பெயர்'],b_phone:['phone number','දුරකථන අංකයක්','தொலைபேசி எண்'],
+seller:['Seller {id}','විකුණුම්කරු {id}','விற்பனையாளர் {id}'],buyer:['Buyer #{id}','ගැනුම්කරු #{id}','வாங்குபவர் #{id}'],
+chat_title:['Order Chat','ඇණවුම් චැට්','ஆர்டர் சாட்'],type_msg:['Type a message…','පණිවිඩයක් ලියන්න…','செய்தியை எழுதுங்கள்…'],send:['Send','යවන්න','அனுப்பு'],
+reply:['Thanks! Noted. I’ll update you here.','ස්තූතියි! සටහන් කරගත්තා. මෙතැනින්ම දැනුම් දෙන්නම්.','நன்றி! குறித்துக்கொண்டேன். இங்கேயே தெரிவிக்கிறேன்.'],
+seed:['Hi! Your butter cake order is confirmed. Any message needs?','ආයුබෝවන්! ඔබේ බටර් කේක් ඇණවුම තහවුරුයි. යමක් කියන්න ඕනෙද?','வணக்கம்! உங்கள் பட்டர் கேக் ஆர்டர் உறுதி செய்யப்பட்டது. ஏதாவது சொல்ல வேண்டுமா?'],
+sys_escrow:['🛡️ Payment held in escrow until PIN confirmation.','🛡️ PIN එකෙන් තහවුරු කරනතුරු ගෙවීම ආරක්ෂිතව රඳවා ඇත.','🛡️ PIN உறுதி செய்யும் வரை பணம் பாதுகாப்பாக வைக்கப்பட்டுள்ளது.'],
+sys_out:['📦 Dispatch proof attached. Out for delivery.','📦 යැවීමේ සාක්ෂි ඡායාරූපය අමුණා ඇත. බෙදාහැරීමට පිටත් වුණා.','📦 அனுப்பீட்டு ஆதாரப் புகைப்படம் இணைக்கப்பட்டது. டெலிவரிக்குப் புறப்பட்டது.'],
+checkout:['Checkout','ගෙවීම් පිටුව','பணம் செலுத்து'],promo_ph:['Promo code ({codes})','ප්‍රෝමෝ කේතය ({codes})','புரோமோ குறியீடு ({codes})'],
+promo_ok:['{p}% off applied','{p}% වට්ටමක් ලැබුණා','{p}% தள்ளுபடி கிடைத்தது'],promo_high:['BOOST10 is only active in High-Profit Bonus Mode','BOOST10 ක්‍රියාත්මක වන්නේ ඉහළ ලාභ බෝනස් ප්‍රකාරයේදී පමණයි','BOOST10 அதிக லாப போனஸ் பயன்முறையில் மட்டுமே செயல்படும்'],promo_bad:['Invalid code','කේතය වලංගු නැහැ','குறியீடு செல்லாது'],
+redeem:['Use 200 pts → LKR {v} off','ලකුණු 200ක් දීලා LKR {v} වට්ටමක් ගන්න','200 புள்ளிகளுக்கு LKR {v} தள்ளுபடி பெறுங்கள்'],redeem_old:['Redeem 200 pts → LKR 100 off','ලකුණු 200ක් වෙනුවට LKR 100 වට්ටමක් ගන්න','200 புள்ளிகளுக்கு LKR 100 தள்ளுபடி பெறுங்கள்'],have:['(you have {n})','(ඔබ ළඟ {n})','(உங்களிடம் {n})'],
+total_escrow:['Total (held in escrow)','මුළු මුදල (රඳවා තබනු ලැබේ)','மொத்தம் (எஸ்க்ரோவில் வைக்கப்படும்)'],place:['Place order','ඇණවුම දාන්න','ஆர்டர் செய்'],
+custom_t:['Request a Custom Item','ඔබට අවශ්‍ය දෙයක් ඉල්ලන්න','தனிப்பயன் பொருள் கேளுங்கள்'],
+cr_title:['What do you need? (e.g. 2kg birthday cake)','ඔබට මොකක්ද ඕන? (උදා: කිලෝ 2ක උපන්දින කේක් එකක්)','உங்களுக்கு என்ன வேண்டும்? (எ.கா: 2 கிலோ பிறந்தநாள் கேக்)'],
+cr_budget:['Budget (LKR)','අයවැය (LKR)','பட்ஜெட் (LKR)'],cr_desc:['Size, colours, date needed…','ප්‍රමාණය, වර්ණ, අවශ්‍ය දිනය…','அளவு, நிறங்கள், தேவையான தேதி…'],
+cr_send:['Send to sellers anonymously','විකුණුම්කරුවන්ට නිර්නාමිකව යවන්න','விற்பனையாளர்களுக்கு பெயர் குறிப்பிடாமல் அனுப்பு'],cr_sent:['· sent anonymously','· නිර්නාමිකව යැවුවා','· பெயர் குறிப்பிடாமல் அனுப்பப்பட்டது'],
+c_All:['All','සියල්ල','அனைத்தும்'],c_Bakers:['Bakers','බේකරි','பேக்கரி'],c_Gifts:['Gifts','තෑගි','பரிசுகள்'],c_Clothing:['Clothing','ඇඳුම්','ஆடைகள்'],c_Essentials:['Essentials','අත්‍යවශ්‍ය දේ','அத்தியாவசியப் பொருட்கள்'],
+top_seller:['⭐ TOP SELLER','⭐ ඉහළම විකුණුම්කරු','⭐ சிறந்த விற்பனையாளர்'],buy:['Buy · Escrow','මිලදී ගන්න','வாங்கு'],
+d_same:['Same-Day','අදම ලැබේ','அதே நாளில்'],d_3h:['Within 3 Hours','පැය 3ක් ඇතුළත','3 மணி நேரத்தில்'],d_12:['1–2 Days','දින 1–2ක්','1–2 நாட்கள்'],
+i1:['Butter Cake (1kg)','බටර් කේක් (කිලෝ 1)','பட்டர் கேக் (1 கிலோ)'],i2:['Chocolate Biscuit Pudding','චොකලට් බිස්කට් පුඩිං','சாக்லேட் பிஸ்கட் புடிங்'],i3:['Kokis & Kavum Box','කොකිස් සහ කැවුම් පෙට්ටිය','கொகிஸ் & கவும் பெட்டி'],
+i4:['Handwoven Reed Gift Basket','අතින් විවූ වේවැල් තෑගි කූඩය','கைநெய்த நாணல் பரிசுக் கூடை'],i5:['Personalised Photo Mug','ඔබේ ඡායාරූපය සහිත මග් එක','புகைப்படம் அச்சிட்ட குவளை'],i6:['Ceylon Spice Hamper','ලංකා කුළුබඩු තෑගි පැකේජය','இலங்கை மசாலாப் பரிசுப் பெட்டி'],
+i7:['Batik Cotton Sarong','බතික් කපු සරම','பாட்டிக் பருத்தி சாரம்'],i8:['Handloom Kids Frock','අත්යන්ත්‍ර රෙදි ළමා ගවුම','கைத்தறி குழந்தைகள் ஃபிராக்'],i9:['Ceylon Tea Pack (500g)','ලංකා තේ පැකට් (ග්‍රෑම් 500)','இலங்கை தேயிலை பாக்கெட் (500 கிராம்)'],i10:['Virgin Coconut Oil (1L)','පිරිසිදු පොල්තෙල් (ලීටර් 1)','தூய தேங்காய் எண்ணெய் (1 லிட்டர்)'],
+st_Placed:['Placed','ඇණවුම දැම්මා','ஆர்டர் செய்யப்பட்டது'],st_OutforDelivery:['Out for Delivery','බෙදාහැරීමට පිටත් වුණා','டெலிவரிக்கு புறப்பட்டது'],st_Delivered:['Delivered','බෙදා හැරියා','டெலிவரி ஆனது'],
+e_held:['Held in Escrow','ආරක්ෂිතව රඳවා ඇත','பாதுகாப்பாக வைக்கப்பட்டுள்ளது'],e_rel:['Payout released','ගෙවීම නිදහස් කළා','பணம் விடுவிக்கப்பட்டது'],
+no_orders:['No orders yet. Buy something from the Marketplace!','තාම ඇණවුම් නැහැ. වෙළඳපොළෙන් යමක් ගන්න!','இன்னும் ஆர்டர்கள் இல்லை. சந்தையில் ஏதாவது வாங்குங்கள்!'],
+pin_label:['Secret Delivery PIN — only you can see this','රහස් බෙදාහැරීමේ PIN එක — ඔබට පමණයි පේන්නේ','ரகசிய டெலிவரி PIN — உங்களுக்கு மட்டுமே தெரியும்'],reveal:['Reveal','පෙන්වන්න','காட்டு'],hide:['Hide','සඟවන්න','மறை'],
+pin_hint:['Give this PIN to the rider only when you have received your parcel.','ඔබේ පාර්සලය ලැබුණාට පස්සේ විතරක් මේ PIN එක බෙදාහරින්නාට දෙන්න.','பார்சல் கைக்கு வந்த பிறகு மட்டுமே இந்த PIN-ஐ டெலிவரி நபரிடம் கொடுங்கள்.'],
+pin_ok:['✅ Delivered — PIN confirmed.','✅ බෙදා හැරියා — PIN තහවුරු කළා.','✅ டெலிவரி ஆனது — PIN உறுதி செய்யப்பட்டது.'],
+proof_from:['📸 Dispatch proof from seller','📸 විකුණුම්කරුගේ යැවීමේ සාක්ෂි ඡායාරූපය','📸 விற்பனையாளரின் அனுப்பீட்டு ஆதாரப் புகைப்படம்'],tracking:['📍 Live tracking:','📍 සජීවී ලුහුබැඳීම:','📍 நேரடி கண்காணிப்பு:'],
+wait_proof:['Waiting for seller’s dispatch proof photo…','විකුණුම්කරුගේ ඡායාරූපය එනතුරු බලා සිටිනවා…','விற்பனையாளரின் ஆதாரப் புகைப்படத்திற்காகக் காத்திருக்கிறோம்…'],chat_btn:['💬 Order Chat','💬 ඇණවුම් චැට්','💬 ஆர்டர் சாட்'],
+pts_label:['DropSL Points','DropSL ලකුණු','DropSL புள்ளிகள்'],priority:['👑 PRIORITY BUYER','👑 ප්‍රමුඛ ගැනුම්කරු','👑 முன்னுரிமை வாங்குபவர்'],
+rw_info:['{n} completed orders · 1 pt per LKR 100 · redeem 200 pts = LKR 100 off · Priority at 10 orders / 1,000 lifetime pts','සම්පූර්ණ කළ ඇණවුම් {n}ක් · LKR 100කට ලකුණු 1ක් · ලකුණු 200 = LKR 100 වට්ටමක් · ඇණවුම් 10කින් හෝ ලකුණු 1,000කින් ප්‍රමුඛ තත්ත්වය','{n} ஆர்டர்கள் முடிந்தன · LKR 100க்கு 1 புள்ளி · 200 புள்ளிகள் = LKR 100 தள்ளுபடி · 10 ஆர்டர்கள் / 1,000 புள்ளிகளில் முன்னுரிமை'],
+bd_title:['🎂 Birthday Month Bonus','🎂 උපන්දින මාසයේ බෝනස්','🎂 பிறந்தநாள் மாத போனஸ்'],lock:['Lock','අගුළු දාන්න','பூட்டு'],
+lock_hint:['Set once; can’t be changed for 12 months.','එක් වරක් දාන්න; මාස 12ක් යනතුරු වෙනස් කරන්න බැහැ.','ஒருமுறை அமைக்கலாம்; 12 மாதங்களுக்கு மாற்ற முடியாது.'],
+locked:['🔒 Locked: {m}','🔒 අගුළු දැම්මා: {m}','🔒 பூட்டப்பட்டது: {m}'],locked_note:['(editable after 12 months)','(මාස 12කට පසු වෙනස් කළ හැක)','(12 மாதங்களுக்குப் பிறகு மாற்றலாம்)'],
+m_std:['Standard','සාමාන්‍ය','சாதாரண'],m_high:['High-Profit Mode','ඉහළ ලාභ ප්‍රකාරය','அதிக லாப பயன்முறை'],m_hb:['High-Profit Bonus','ඉහළ ලාභ බෝනස්','அதிக லாப போனஸ்'],pri_x:[' · priority ×1.5',' · ප්‍රමුඛ ×1.5',' · முன்னுரிமை ×1.5'],
+bonus_line:['Bonus: {n} pts ({m}{p}) · needs ≥1 completed order','බෝනස්: ලකුණු {n} ({m}{p}) · අවම වශයෙන් සම්පූර්ණ කළ ඇණවුම් 1ක් අවශ්‍යයි','போனஸ்: {n} புள்ளிகள் ({m}{p}) · குறைந்தது 1 முடிந்த ஆர்டர் தேவை'],
+claim:['Claim birthday bonus','උපන්දින බෝනස් ලබාගන්න','பிறந்தநாள் போனஸைப் பெறுங்கள்'],
+w_set:['Set your birthday month first.','මුලින්ම ඔබේ උපන්දින මාසය තෝරන්න.','முதலில் உங்கள் பிறந்தநாள் மாதத்தை அமைக்கவும்.'],
+w_notbm:['Your birthday month is {m} (locked). Bonus unlocks then.','ඔබේ උපන්දින මාසය {m} (අගුළු දැමූ). බෝනස් ලැබෙන්නේ එදාටයි.','உங்கள் பிறந்தநாள் மாதம் {m} (பூட்டப்பட்டது). அப்போது போனஸ் கிடைக்கும்.'],
+w_first:['Complete your first order to unlock your Birthday Month bonus points for your next order!','ඔබේ පළමු ඇණවුම සම්පූර්ණ කළාම, ඊළඟ ඇණවුමට උපන්දින මාසයේ බෝනස් ලකුණු ලැබෙනවා!','உங்கள் முதல் ஆர்டரை முடித்தால், அடுத்த ஆர்டருக்கு பிறந்தநாள் மாத போனஸ் புள்ளிகள் கிடைக்கும்!'],
+w_30:['Anti-abuse: month must be locked 30+ days. (Tick “simulate” to test.)','අනිසි භාවිතය වැළැක්වීමට: මාසය දින 30කට වැඩි කාලයක් අගුළු දමා තිබිය යුතුයි. (පරීක්ෂා කිරීමට “simulate” ටික් කරන්න.)','தவறான பயன்பாட்டைத் தடுக்க: மாதம் 30 நாட்களுக்கு மேல் பூட்டப்பட்டிருக்க வேண்டும். (சோதிக்க “simulate” தேர்வு செய்யுங்கள்.)'],
+w_claimed:['Birthday bonus already claimed this year.','මේ අවුරුද්දේ උපන්දින බෝනස් දැනටමත් ලබාගෙන තියෙනවා.','இந்த ஆண்டுக்கான போனஸ் ஏற்கனவே பெறப்பட்டது.'],
+sim:['Test: simulate month locked 30+ days ago','පරීක්ෂා: මාසය දින 30කට පෙර අගුළු දැම්මා ලෙස සලකන්න','சோதனை: மாதம் 30+ நாட்களுக்கு முன் பூட்டப்பட்டதாகக் கருது'],
+promo_t:['Promo codes','ප්‍රෝමෝ කේත','புரோமோ குறியீடுகள்'],promo_std:['DROPSL5 — 5% off · BOOST10 unlocks in High-Profit Mode','DROPSL5 — 5% වට්ටමක් · BOOST10 ඉහළ ලාභ ප්‍රකාරයේදී ක්‍රියාත්මක වේ','DROPSL5 — 5% தள்ளுபடி · BOOST10 அதிக லாப பயன்முறையில் செயல்படும்'],
+promo_hi:['DROPSL5 — 5% off · BOOST10 — 10% off (active!)','DROPSL5 — 5% වට්ටම් · BOOST10 — 10% වට්ටම් (දැන් ක්‍රියාත්මකයි!)','DROPSL5 — 5% தள்ளுபடி · BOOST10 — 10% தள்ளுபடி (இப்போது செயலில்!)'],
+demo3:['Demo: 3-order user','ආදර්ශ: ඇණවුම් 3ක පරිශීලකයා','டெமோ: 3 ஆர்டர் பயனர்'],demo0:['Demo: new user (0 orders)','ආදර්ශ: අලුත් පරිශීලකයා (ඇණවුම් 0)','டெமோ: புதிய பயனர் (0 ஆர்டர்)'],
+proof_req:['1. Dispatch Proof Photo (package + rider/courier waybill) — required','1. යැවීමේ සාක්ෂි ඡායාරූපය (පාර්සලය + රයිඩර්/කුරියර් වේබිල් එක) — අනිවාර්යයි','1. அனுப்பீட்டு ஆதாரப் புகைப்படம் (பார்சல் + டெலிவரி வேபில்) — கட்டாயம்'],
+sample:['Use sample photo','නිදර්ශන ඡායාරූපයක් භාවිතා කරන්න','மாதிரிப் புகைப்படத்தைப் பயன்படுத்து'],
+track_ph:['Optional live tracking link (https://…)','විකල්ප: සජීවී ලුහුබැඳීමේ ලින්ක් එක (https://…)','விருப்பம்: நேரடி கண்காணிப்பு இணைப்பு (https://…)'],
+mark_out:['2. Mark Out for Delivery','2. බෙදාහැරීමට පිටත් වුණා ලෙස සලකුණු කරන්න','2. டெலிவரிக்கு புறப்பட்டது எனக் குறி'],upload_first:['Upload dispatch proof first.','මුලින්ම සාක්ෂි ඡායාරූපය උඩුගත කරන්න.','முதலில் ஆதாரப் புகைப்படத்தைப் பதிவேற்றுங்கள்.'],
+enter_pin:['3. Enter the Customer’s 4-Digit PIN to release escrow','3. ගෙවීම නිදහස් කිරීමට ගැනුම්කරුගේ PIN (ඉලක්කම් 4) ඇතුළත් කරන්න','3. பணத்தை விடுவிக்க வாங்குபவரின் 4 இலக்க PIN-ஐ உள்ளிடுங்கள்'],
+confirm_del:['Confirm Delivery','බෙදාහැරීම තහවුරු කරන්න','டெலிவரியை உறுதிசெய்'],bad_pin:['Wrong PIN. Escrow stays held.','PIN එක වැරදියි. මුදල් තවමත් රඳවා ඇත.','PIN தவறு. பணம் தொடர்ந்து வைப்பில் உள்ளது.'],
+prot_chat:['💬 Protected Chat','💬 ආරක්ෂිත චැට්','💬 பாதுகாப்பான சாட்'],rel_line:['Released LKR {n} (fee {r}%)','නිදහස් කළා LKR {n} (ගාස්තුව {r}%)','விடுவிக்கப்பட்டது LKR {n} (கட்டணம் {r}%)'],
+completed:['Completed orders','සම්පූර්ණ කළ ඇණවුම්','முடிந்த ஆர்டர்கள்'],next_rate:['Rate on next order','ඊළඟ ඇණවුමේ ගාස්තුව','அடுத்த ஆர்டரின் கட்டணம்'],founding:['(Founding Offer)','(ආරම්භක දීමනාව)','(தொடக்கச் சலுகை)'],released:['Released','නිදහස් කළා','விடுவிக்கப்பட்டது'],
+no_so:['No orders for {id} yet. Place one as a Customer.','{id} සඳහා තාම ඇණවුම් නැහැ. ගැනුම්කරුවෙකු ලෙස එකක් දාලා බලන්න.','{id}க்கு இன்னும் ஆர்டர்கள் இல்லை. வாங்குபவராக ஒன்றை செய்து பாருங்கள்.'],
+seller_priv:['You never see buyer names, phone numbers or socials. Sellers are anonymous too.','ගැනුම්කරුවන්ගේ නම්, දුරකථන අංක, සමාජ මාධ්‍ය ඔබට පේන්නේ නැහැ. විකුණුම්කරුවන් ද නිර්නාමිකයි.','வாங்குபவர்களின் பெயர், தொலைபேசி எண், சமூக வலைதளங்கள் உங்களுக்குத் தெரியாது. விற்பனையாளர்களும் பெயர் குறிப்பிடப்படாதவர்களே.'],
+tier1:['Orders 1–5 · Founding Offer','ඇණවුම් 1–5 · ආරම්භක දීමනාව','ஆர்டர்கள் 1–5 · தொடக்கச் சலுகை'],tier2:['Orders 6–20','ඇණවුම් 6–20','ஆர்டர்கள் 6–20'],tier3:['Orders 21–100','ඇණවුම් 21–100','ஆர்டர்கள் 21–100'],tier4:['Orders 100+','ඇණවුම් 100+','ஆர்டர்கள் 100+'],
+scal:['Profit-Based Offer Scaling','ලාභය අනුව දීමනා වෙනස් කිරීම','லாபத்தின் அடிப்படையிலான சலுகை மாற்றம்'],
+ad_info:['Birthday bonus: {a} pts · Priority buyers: {b} pts · Promo: {p}','උපන්දින බෝනස්: ලකුණු {a} · ප්‍රමුඛ ගැනුම්කරුවන්ට: ලකුණු {b} · ප්‍රෝමෝ: {p}','பிறந்தநாள் போனஸ்: {a} புள்ளிகள் · முன்னுரிமை வாங்குபவர்கள்: {b} புள்ளிகள் · புரோமோ: {p}'],
+ad_req:['Requires ≥1 completed order, locked birthday month, one claim per year.','අවම වශයෙන් සම්පූර්ණ කළ ඇණවුම් 1ක්, අගුළු දැමූ උපන්දින මාසයක්, අවුරුද්දකට එක් වරක් පමණයි.','குறைந்தது 1 முடிந்த ஆர்டர், பூட்டப்பட்ட பிறந்தநாள் மாதம், ஆண்டுக்கு ஒருமுறை மட்டும்.'],
+s_orders:['Orders','ඇණවුම්','ஆர்டர்கள்'],s_escrow:['Escrow LKR','රඳවා ඇති LKR','வைப்பில் LKR'],s_fees:['Fees LKR','ගාස්තු LKR','கட்டணம் LKR'],
+all_orders:['All orders','සියලුම ඇණවුම්','அனைத்து ஆர்டர்கள்'],no_proof:['no proof','සාක්ෂි නැත','ஆதாரம் இல்லை'],e_adm:['Escrow held','රඳවා ඇත','வைப்பில்'],
+comm:['Commission','කොමිස්','கமிஷன்'],comm_will:['will be {r}% on delivery','බෙදාහැරි විට {r}%','டெலிவரியின் போது {r}%'],
+flags_t:['🚩 Flagged contact attempts ({n})','🚩 සළකුණු කළ සම්බන්ධතා උත්සාහයන් ({n})','🚩 குறிக்கப்பட்ட தொடர்பு முயற்சிகள் ({n})'],
+no_flags:['None yet — try sending a phone number in an Order Chat.','තාම නැහැ — ඇණවුම් චැට් එකක දුරකථන අංකයක් යවලා බලන්න.','இன்னும் இல்லை — ஆர்டர் சாட்டில் தொலைபேசி எண்ணை அனுப்பிப் பாருங்கள்.'],
+sellers_t:['Sellers & automatic commission','විකුණුම්කරුවන් සහ ස්වයංක්‍රීය කොමිස් ගාස්තුව','விற்பனையாளர்கள் & தானியங்கு கமிஷன்'],next:['{n} orders · {r}% next','ඇණවුම් {n} · ඊළඟට {r}%','{n} ஆர்டர்கள் · அடுத்து {r}%'],
+sp_exp:['Express 1–3 Hrs','ඉක්මන් · පැය 1–3','விரைவு · 1–3 மணி'],sp_cour:['Island-Wide 24–48 Hrs','මුළු ලංකාවටම · පැය 24–48','இலங்கை முழுவதும் · 24–48 மணி'],sp_loc:['Hyper-Local 1–2 Hrs','ළඟපාත · පැය 1–2','மிக அருகில் · 1–2 மணி'],
+cv_near:['Same-City / Nearby','එකම නගරය / ආසන්න ප්‍රදේශ','அதே நகரம் / அருகிலுள்ள பகுதிகள்'],cv_cour:['Courier + Waybill','කුරියර් + වේබිල්','கூரியர் + வேபில்'],cv_loc:['Nearby Zone','ආසන්න කලාපය','அருகிலுள்ள மண்டலம்'],
+a_local:['Seller Local Drop','විකුණුම්කරුගේ ළඟපාත බෙදාහැරීම','விற்பனையாளர் உள்ளூர் டெலிவரி'],
+eta_13:['1–3 hours','පැය 1–3','1–3 மணி நேரம்'],eta_12:['1–2 hours','පැය 1–2','1–2 மணி நேரம்'],eta_2448:['24–48 hours','පැය 24–48','24–48 மணி நேரம்'],
+z_metro:['Same City / Metro','එකම නගරය / මෙට්‍රෝ','அதே நகரம் / மெட்ரோ'],z_suburb:['Nearby Suburbs','ආසන්න තදාසන්න ප්‍රදේශ','அருகிலுள்ள புறநகர்கள்'],z_out:['Outstation / Island-Wide','ඈත ප්‍රදේශ / මුළු ලංකාවම','வெளியூர் / இலங்கை முழுவதும்'],
+sz_light:['Light / Small','සැහැල්ලු / කුඩා','இலகு / சிறியது'],sz_medium:['Medium','මධ්‍යම','நடுத்தரம்'],sz_fragile:['Fragile / Cake / Gift Box','බිඳෙන සුළු / කේක් / තෑගි පෙට්ටි','உடையக்கூடியது / கேக் / பரிசுப் பெட்டி'],
+d_agent:['Delivery Agent','බෙදාහැරීමේ ආයතනය','டெலிவரி ஏஜென்ட்'],d_zone:['Delivery zone','බෙදාහැරීමේ කලාපය','டெலிவரி மண்டலம்'],d_size:['Item size','භාණ්ඩයේ ප්‍රමාණය','பொருளின் அளவு'],
+seller_zone:['Seller zone: {z}','විකුණුම්කරුගේ කලාපය: {z}','விற்பனையாளர் மண்டலம்: {z}'],
+unavail_far:['Out of range — not available for this route','පරාසයෙන් පිටත — මේ මාර්ගයට ලබාගත නොහැක','எல்லைக்கு வெளியே — இந்த வழிக்குக் கிடைக்காது'],unavail_loc:['Only when seller and buyer are in the same zone','විකුණුම්කරුත් ගැනුම්කරුත් එකම කලාපයේ නම් පමණයි','விற்பனையாளரும் வாங்குபவரும் ஒரே மண்டலத்தில் இருந்தால் மட்டும்'],
+suggest:['Express isn’t available for this route. Try {a} (island-wide courier).','මේ මාර්ගයට ඉක්මන් බෙදාහැරීම නැහැ. {a} (මුළු ලංකාවටම කුරියර්) උත්සාහ කරන්න.','இந்த வழிக்கு விரைவு டெலிவரி இல்லை. {a} (இலங்கை முழுவதும் கூரியர்) முயற்சிக்கவும்.'],
+auto_sw:['Switched to {a} because your first choice isn’t available here.','ඔබ තේරූ එක මෙතැනට නැති නිසා {a} වෙත මාරු කළා.','நீங்கள் தேர்ந்தெடுத்தது இங்கு இல்லாததால் {a}க்கு மாற்றப்பட்டது.'],
+bd_sub:['Item subtotal','භාණ්ඩ මිල','பொருள் விலை'],bd_del:['Delivery fee','බෙදාහැරීමේ ගාස්තුව','டெலிவரி கட்டணம்'],bd_eta:['ETA: {e}','ළඟා වීමට: {e}','வந்து சேரும் நேரம்: {e}'],
+bd_promo:['Promo discount','ප්‍රෝමෝ වට්ටම','புரோமோ தள்ளுபடி'],bd_pts:['Points discount','ලකුණු වට්ටම','புள்ளி தள்ளுபடி'],bd_bday:[' (🎂 birthday boost)',' (🎂 උපන්දින වැඩිවීම)',' (🎂 பிறந்தநாள் சலுகை)'],bd_total:['Total payable','ගෙවිය යුතු මුළු මුදල','செலுத்த வேண்டிய மொத்தம்'],
+sd_choice:['Buyer’s delivery choice','ගැනුම්කරු තෝරාගත් බෙදාහැරීම','வாங்குபவர் தேர்ந்தெடுத்த டெலிவரி'],
+waybill_ph:['Waybill / tracking number (e.g. KB-204518)','වේබිල් / ලුහුබැඳීමේ අංකය (උදා: KB-204518)','வேபில் / கண்காணிப்பு எண் (எ.கா: KB-204518)'],waybill_req:['Waybill number required for courier agents.','කුරියර් සඳහා වේබිල් අංකය අනිවාර්යයි.','கூரியருக்கு வேபில் எண் கட்டாயம்.'],waybill_lbl:['Waybill:','වේබිල්:','வேபில்:'],
+dfee_note:['Delivery fee LKR {n} goes to the agent — not deducted from your payout.','බෙදාහැරීමේ ගාස්තුව LKR {n} යන්නේ බෙදාහරින ආයතනයට; ඔබේ ගෙවීමෙන් අඩු වන්නේ නැහැ.','டெலிவரி கட்டணம் LKR {n} ஏஜென்டுக்குச் செல்லும்; உங்கள் தொகையிலிருந்து கழிக்கப்படாது.'],
+login_t:['Sign in or create account','ඇතුළු වන්න හෝ ගිණුමක් හදන්න','உள்நுழையுங்கள் அல்லது கணக்கை உருவாக்குங்கள்'],login_btn:['Sign in / Register','ඇතුල් වන්න / ලියාපදිංචි වන්න','உள்நுழை / பதிவு செய்'],
+c_google:['Continue with Google','Google වලින් ඉදිරියට යන්න','Google மூலம் தொடரவும்'],c_apple:['Continue with Apple','Apple වලින් ඉදිරියට යන්න','Apple மூலம் தொடரவும்'],c_phone:['Continue with Phone (+94) / Email','දුරකථනයෙන් (+94) / ඊමේල් වලින් ඉදිරියට යන්න','தொலைபேசி (+94) / மின்னஞ்சல் மூலம் தொடரவும்'],
+tab_phone:['Phone (+94)','දුරකථන (+94)','தொலைபேசி (+94)'],tab_email:['Email','ඊමේල්','மின்னஞ்சல்'],send_code:['Send code','කේතය යවන්න','குறியீட்டை அனுப்பு'],
+otp_t:['Enter the 4-digit code','ඉලක්කම් 4ක කේතය ඇතුළත් කරන්න','4 இலக்க குறியீட்டை உள்ளிடுங்கள்'],otp_demo:['Demo code: 1234 (no real SMS is sent)','ආදර්ශ කේතය: 1234 (සැබෑ SMS එකක් යවන්නේ නැහැ)','டெமோ குறியீடு: 1234 (உண்மையான SMS அனுப்பப்படாது)'],
+verify:['Verify','තහවුරු කරන්න','சரிபார்'],bad_code:['Wrong code. Try again.','කේතය වැරදියි. නැවත උත්සාහ කරන්න.','குறியீடு தவறு. மீண்டும் முயற்சிக்கவும்.'],
+bad_phone:['Enter a valid Sri Lankan mobile number (e.g. 77 123 4567).','වලංගු ශ්‍රී ලාංකික ජංගම අංකයක් ඇතුළත් කරන්න (උදා: 77 123 4567).','சரியான இலங்கை மொபைல் எண்ணை உள்ளிடுங்கள் (எ.கா: 77 123 4567).'],bad_email:['Enter a valid email address.','වලංගු ඊමේල් ලිපිනයක් ඇතුළත් කරන්න.','சரியான மின்னஞ்சல் முகவரியை உள்ளிடுங்கள்.'],back:['Back','ආපසු','பின்'],
+privacy_note:['Your phone, email and name are never shown to buyers or sellers. All chat stays inside DropSL.lk.','ඔබේ දුරකථන අංකය, ඊමේල් සහ නම ගැනුම්කරුවන්ට හෝ විකුණුම්කරුවන්ට කවදාවත් පෙන්වන්නේ නැහැ. සියලු චැට් DropSL.lk ඇතුළේමයි.','உங்கள் தொலைபேசி, மின்னஞ்சல், பெயர் வாங்குபவர்களுக்கோ விற்பனையாளர்களுக்கோ ஒருபோதும் காட்டப்படாது. அனைத்து சாட்டும் DropSL.lk-க்குள்ளேயே.'],
+demo_note:['Prototype: sign-in is simulated, no real account is created.','ආදර්ශයයි: ඇතුල් වීම අනුකරණයක් පමණයි, සැබෑ ගිණුමක් හැදෙන්නේ නැහැ.','முன்மாதிரி: உள்நுழைவு உருவகப்படுத்தப்பட்டது, உண்மையான கணக்கு உருவாக்கப்படாது.'],
+ob_t:['Welcome! Quick setup','සාදරයෙන් පිළිගන්නවා! ඉක්මන් සැකසුම','வரவேற்கிறோம்! விரைவான அமைப்பு'],ob_role:['I want to…','මට ඕන…','நான் விரும்புவது…'],role_buyer:['Buy','මිලදී ගන්න','வாங்க'],role_seller:['Sell','විකුණන්න','விற்க'],
+ob_zone:['Your city / zone','ඔබේ නගරය / කලාපය','உங்கள் நகரம் / மண்டலம்'],ob_bday:['Birthday month (optional)','උපන්දින මාසය (විකල්ප)','பிறந்தநாள் மாதம் (விருப்பம்)'],ob_skip:['— Skip for now —','— දැනට මඟ හරින්න —','— இப்போது தவிர் —'],
+ob_notice:['🔒 Birthday Month locks once set and can’t be changed for 12 months. Bonus points unlock after you complete 1 order.','🔒 උපන්දින මාසය එක් වරක් දැම්මම අගුළු වැටෙනවා; මාස 12ක් වෙනස් කරන්න බැහැ. ඇණවුම 1ක් සම්පූර්ණ කළාම බෝනස් ලකුණු ලැබෙනවා.','🔒 பிறந்தநாள் மாதத்தை ஒருமுறை அமைத்தால் பூட்டப்படும்; 12 மாதங்களுக்கு மாற்ற முடியாது. 1 ஆர்டரை முடித்த பிறகு போனஸ் புள்ளிகள் கிடைக்கும்.'],ob_done:['Finish & start','අවසන් කර පටන් ගන්න','முடித்து தொடங்கு'],
+u_verified:['✓ Verified','✓ තහවුරුයි','✓ சரிபார்க்கப்பட்டது'],u_unver:['⏳ Unverified','⏳ තහවුරු කර නැහැ','⏳ சரிபார்க்கவில்லை'],u_verify_btn:['Verify email','ඊමේල් තහවුරු කරන්න','மின்னஞ்சலைச் சரிபார்'],u_out:['Sign out','ඉවත් වන්න','வெளியேறு'],acct_google:['Google account','Google ගිණුම','Google கணக்கு'],acct_apple:['Apple account','Apple ගිණුම','Apple கணக்கு'],
+err_title:['Delivery not confirmed','බෙදාහැරීම තහවුරු වුණේ නැහැ','டெலிவரி உறுதி செய்யப்படவில்லை'],err_net:['Could not reach the server. Try again.','සේවාදායකයට සම්බන්ධ වීමට නොහැකි වුණා. නැවත උත්සාහ කරන්න.','சேவையகத்தை அடைய முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'],processing:['Confirming…','තහවුරු කරමින්…','உறுதிசெய்கிறது…'],
+toast_ok:['Delivery confirmed — escrow released','බෙදාහැරීම තහවුරුයි — ගෙවීම නිදහස් කළා','டெலிவரி உறுதியானது — பணம் விடுவிக்கப்பட்டது'],toast_payout:['Seller payout','විකුණුම්කරුගේ ගෙවීම','விற்பனையாளர் தொகை'],toast_pts:['Buyer points awarded','ගැනුම්කරුට ලැබුණු ලකුණු','வாங்குபவருக்கு வழங்கப்பட்ட புள்ளிகள்'],
+hero_h:['Shop Sri Lankan, safely.','ලංකාවේ දේවල්, ආරක්ෂිතව ගන්න.','இலங்கைப் பொருட்களை பாதுகாப்பாக வாங்குங்கள்.'],
+hero_p:['Home bakers, handmade gifts, local fashion & essentials — delivered island-wide.','ගෙදර හදපු කෑම, අතින් හදපු තෑගි, දේශීය ඇඳුම් සහ අත්‍යවශ්‍ය බඩු — මුළු ලංකාවටම ගෙනත් දෙනවා.','வீட்டில் செய்த பலகாரங்கள், கைவினைப் பரிசுகள், உள்ளூர் ஆடைகள், அத்தியாவசியப் பொருட்கள் — இலங்கை முழுவதும் டெலிவரி.'],
+hero_prot:['🛡️ Buyer Protection','🛡️ ගැනුම්කරු ආරක්ෂාව','🛡️ வாங்குபவர் பாதுகாப்பு'],hero_found:['🌱 Founding Sellers: 0% commission on first 5 orders','🌱 ආරම්භක විකුණුම්කරුවන්ට: පළමු ඇණවුම් 5ට කොමිස් 0%','🌱 தொடக்க விற்பனையாளர்கள்: முதல் 5 ஆர்டர்களுக்கு 0% கமிஷன்'],
+tab_m:['Marketplace','වෙළඳපොළ','சந்தை'],tab_o:['My Orders ({n})','මගේ ඇණවුම් ({n})','என் ஆர்டர்கள் ({n})'],tab_r:['Rewards','ත්‍යාග','பரிசுகள்']
+};
+const t=(k,v)=>{let s=T[k][LI];if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s};
+
+/* Contact blocker — returns a reason code */
+function checkContact(s0,allowUrl,wb){
+  const s=s0.toLowerCase(),d=s.replace(/\D/g,''),l=s.replace(/[^a-z]/g,'');
+  if(/@|\(at\)|\[at\]/.test(s))return 'email';
+  if(!allowUrl&&/https?:|www\.|\b[a-z0-9-]+\s?\.\s?(com|lk|net|org|io|me|co|app|ly|link)\b/.test(s))return 'url';
+  if(/whats\s*app|insta|face\s*book|\bfb\b|tik\s*tok|telegram|\btg\b|viber|snap\s*chat|wa\.me/.test(s)||/whatsapp|instagram|facebook|tiktok|telegram|viber|snapchat/.test(l))return 'social';
+  if(wb)return /(?:^|\D)(?:\+?94|0)7\d{8}(?:\D|$)/.test(s)?'phone':null;
+  if(/\+\s*9\s*4/.test(s)||/(94|0)?7\d{8}/.test(d)||/\b07[\dx]/.test(s)||/947/.test(d)||d.length>=9)return 'phone';
+  return null;
+}
+
+const SELLERS={'#DSL-101':4,'#DSL-102':38,'#DSL-103':112,'#DSL-104':12,'#DSL-105':2,'#DSL-106':22};
+const ITEMS=[
+{id:1,c:'Bakers',p:2400,s:'#DSL-101',d:'d_same',e:'🎂',g:'from-amber-200 to-orange-300'},
+{id:2,c:'Bakers',p:1800,s:'#DSL-105',d:'d_3h',e:'🍮',g:'from-orange-200 to-rose-300'},
+{id:3,c:'Bakers',p:1600,s:'#DSL-101',d:'d_same',e:'🍘',g:'from-yellow-200 to-amber-300'},
+{id:4,c:'Gifts',p:4500,s:'#DSL-102',d:'d_12',e:'🧺',g:'from-lime-200 to-emerald-300'},
+{id:5,c:'Gifts',p:1650,s:'#DSL-102',d:'d_12',e:'☕',g:'from-sky-200 to-indigo-300'},
+{id:6,c:'Gifts',p:2200,s:'#DSL-102',d:'d_same',e:'🌶️',g:'from-red-200 to-orange-300'},
+{id:7,c:'Clothing',p:3200,s:'#DSL-103',d:'d_12',e:'👘',g:'from-fuchsia-200 to-purple-300'},
+{id:8,c:'Clothing',p:2900,s:'#DSL-106',d:'d_12',e:'👗',g:'from-pink-200 to-rose-300'},
+{id:9,c:'Essentials',p:1400,s:'#DSL-104',d:'d_3h',e:'🍵',g:'from-emerald-200 to-teal-300'},
+{id:10,c:'Essentials',p:1100,s:'#DSL-104',d:'d_same',e:'🥥',g:'from-stone-200 to-amber-200'}];
+const CATS=['All','Bakers','Gifts','Clothing','Essentials'];
+const dTag={d_same:'bg-emerald-100 text-emerald-700',d_3h:'bg-rose-100 text-rose-700',d_12:'bg-sky-100 text-sky-700'};
+const pin4=()=>String(1000+Math.floor(Math.random()*9000));
+const sampleProof=()=>'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><rect width="240" height="150" fill="#fde68a"/><text x="16" y="70" font-size="44">📦🛵</text><text x="16" y="110" font-size="13" fill="#333">Waybill SL-'+(10000+Math.floor(Math.random()*89999))+' · packed</text></svg>');
+const stK=s=>'st_'+s.replace(/ /g,'');
+const SZONE={'#DSL-101':'metro','#DSL-102':'suburb','#DSL-103':'metro','#DSL-104':'suburb','#DSL-105':'metro','#DSL-106':'out'};
+const SIZES={1:'fragile',2:'fragile',3:'medium',4:'fragile',5:'fragile',6:'fragile',7:'light',8:'light',9:'light',10:'medium'};
+const AGENTS={
+ pickme:{n:'PickMe Flash',sp:'sp_exp',cv:'cv_near',eta:'eta_13',kind:'x',fee:{metro:450,suburb:650}},
+ uber:{n:'Uber Connect',sp:'sp_exp',cv:'cv_near',eta:'eta_13',kind:'x',fee:{metro:500,suburb:700}},
+ koombiyo:{n:'Koombiyo',sp:'sp_cour',cv:'cv_cour',eta:'eta_2448',kind:'c',fee:{metro:350,suburb:400,out:450}},
+ domex:{n:'Domex',sp:'sp_cour',cv:'cv_cour',eta:'eta_2448',kind:'c',fee:{metro:380,suburb:420,out:480}},
+ local:{n:null,k:'a_local',sp:'sp_loc',cv:'cv_loc',eta:'eta_12',kind:'l',fee:{metro:250,suburb:300}}};
+const SIZEFEE={light:0,medium:100,fragile:200};
+const aName=a=>AGENTS[a].n||t(AGENTS[a].k);
+const avail=(a,sz,dz)=>{const A=AGENTS[a];if(A.kind==='c')return null;if(dz==='out'||sz==='out')return 'unavail_far';if(A.kind==='l'&&sz!==dz)return 'unavail_loc';return null};
+const delFee=(a,dz,size)=>AGENTS[a].fee[dz]+SIZEFEE[size];
+
+const Btn=({c='',...p})=>html`<button ...${p} class=${'rounded-xl px-4 py-2 text-sm font-semibold active:scale-95 transition disabled:opacity-40 '+c}/>`;
+const Modal=({title,onClose,children})=>html`<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick=${onClose}><div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5" onClick=${e=>e.stopPropagation()}><div class="flex justify-between items-center mb-3"><h3 class="font-bold text-lg">${title}</h3><button onClick=${onClose} class="text-2xl leading-none text-slate-400">×</button></div>${children}</div></div>`;
+const Chip=({c,children})=>html`<span class=${'inline-block text-[10px] font-bold rounded-full px-2 py-0.5 '+c}>${children}</span>`;
+const Protect=()=>html`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium p-3">🛡️ <b>${t('prot1')}</b>${t('prot2')}</div>`;
+function Warn({w}){return w?html`<p class="text-xs text-red-600 mt-1">🚫 ${t('blocked',{r:t('b_'+w)})}</p>`:null}
+function Safe({value,onChange,area,allowUrl,...r}){const w=checkContact(value,allowUrl),T=area?'textarea':'input';return html`<div><${T} ...${r} value=${value} onInput=${e=>onChange(e.target.value)} class=${'w-full rounded-xl border px-3 py-2 text-sm '+(w?'border-red-400 bg-red-50':'border-slate-300')}/><${Warn} w=${w}/></div>`}
+
+function Chat({o,role,onClose,addMsg,flag}){
+  const [x,setX]=useState(''),end=useRef(),w=checkContact(x);
+  useEffect(()=>{end.current&&end.current.scrollIntoView()},[o.chat.length]);
+  const send=()=>{if(!x.trim())return;if(w){flag({who:role==='c'?t('r_Customer'):t('seller',{id:o.seller}),order:o.id,reason:w,text:x});return}addMsg(o.id,{f:role,t:x});setX('');
+    if(role==='c')setTimeout(()=>addMsg(o.id,{f:'s',k:'reply'}),700)};
+  return html`<${Modal} title=${t('chat_title')+' · '+(role==='c'?t('seller',{id:o.seller}):t('buyer',{id:o.buyer}))} onClose=${onClose}>
+   <div class="h-60 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-3 mb-2">${o.chat.map((m,i)=>m.f==='sys'?html`<div key=${i} class="text-xs text-center text-slate-500 bg-white border rounded-xl p-2">${t(m.k)}${m.img&&html`<img src=${m.img} class="mx-auto mt-1 rounded-lg h-24"/>`}${m.wb&&html`<div class='font-mono'>${t('waybill_lbl')} ${m.wb}</div>`}${m.link&&html`<div class="break-all text-indigo-600">${m.link}</div>`}</div>`:html`<div key=${i} class=${'flex '+(m.f===role?'justify-end':'')}><span class=${'max-w-[80%] px-3 py-2 rounded-2xl text-sm '+(m.f===role?'bg-indigo-600 text-white':'bg-white border')}>${m.k?t(m.k):m.t}</span></div>`)}<div ref=${end}/></div>
+   <div class="flex gap-2"><input value=${x} onInput=${e=>setX(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&send()} placeholder=${t('type_msg')} class=${'flex-1 rounded-xl border px-3 py-2 text-sm '+(w?'border-red-400 bg-red-50':'border-slate-300')}/><${Btn} c="bg-indigo-600 text-white" onClick=${send}>${t('send')}<//></div>
+   <${Warn} w=${w}/><p class="text-[11px] text-slate-400 mt-2">Test: 0771234567 · +94 77… · 0 7 7 1 2 3… · a@b.com · whatsapp · insta · fb · tiktok · telegram · www.x.lk</p><//>`;
+}
+
+function Checkout({item,me,mode,zone,onClose,onPlace}){
+  const [code,setCode]=useState(''),[red,setRed]=useState(false),[dz,setDz]=useState(zone||SZONE[item.s]),[size,setSize]=useState(SIZES[item.id]),[agent,setAgent]=useState('pickme');
+  const pr=PROMOS[code.trim().toUpperCase()],ok=pr&&(!pr.high||mode==='High');
+  const sz=SZONE[item.s],okAgent=a=>!avail(a,sz,dz),ag=okAgent(agent)?agent:'koombiyo',switched=ag!==agent,A=AGENTS[ag],dfee=delFee(ag,dz,size);
+  const bday=me.bMonth===NOW.getMonth()&&me.completed>=1,pv=bday?150:100,promoD=ok?Math.round(item.p*pr.p/100):0,ptsD=red?pv:0,sub=Math.max(0,item.p-promoD-ptsD),total=sub+dfee;
+  return html`<${Modal} title=${t('checkout')} onClose=${onClose}>
+   <p class="text-sm">${item.e} <b>${t('i'+item.id)}</b> · ${t('seller',{id:item.s})}</p>
+   <div class='space-y-2 my-3'>
+ <p class='text-xs font-semibold'>${t('d_zone')} <span class='font-normal text-slate-400'>· ${t('seller_zone',{z:t('z_'+sz)})}</span></p>
+ <select class='w-full rounded-xl border px-3 py-2 text-sm' value=${dz} onChange=${e=>setDz(e.target.value)}>${['metro','suburb','out'].map(z=>html`<option key=${z} value=${z}>${t('z_'+z)}</option>`)}</select>
+ <p class='text-xs font-semibold'>${t('d_size')}</p>
+ <select class='w-full rounded-xl border px-3 py-2 text-sm' value=${size} onChange=${e=>setSize(e.target.value)}>${['light','medium','fragile'].map(z=>html`<option key=${z} value=${z}>${t('sz_'+z)}</option>`)}</select>
+ <p class='text-xs font-semibold'>${t('d_agent')}</p>
+ ${!okAgent('pickme')&&!okAgent('uber')&&html`<p class='text-xs bg-amber-50 text-amber-800 rounded-xl p-2'>⚠️ ${t('suggest',{a:'Koombiyo / Domex'})}</p>`}
+ ${switched&&html`<p class='text-xs text-sky-700'>${t('auto_sw',{a:aName(ag)})}</p>`}
+ ${Object.keys(AGENTS).map(a=>{const why=avail(a,sz,dz);return html`<button key=${a} disabled=${!!why} onClick=${()=>setAgent(a)} class=${'w-full text-left rounded-xl border p-2 '+(ag===a?'border-indigo-600 bg-indigo-50':'bg-white')+(why?' opacity-50':'')}><div class='flex justify-between text-sm font-semibold'><span>${aName(a)}</span>${!why&&html`<span>LKR ${fmt(delFee(a,dz,size))}</span>`}</div><div class='flex flex-wrap gap-1 mt-1'><${Chip} c='bg-sky-100 text-sky-700'>${t(AGENTS[a].sp)}<//><${Chip} c='bg-slate-100 text-slate-600'>${t(AGENTS[a].cv)}<//></div>${why&&html`<p class='text-[11px] text-red-600 mt-1'>${t(why)}</p>`}</button>`})}</div>
+   <div class="my-3 space-y-2"><input placeholder=${t('promo_ph',{codes:'DROPSL5'+(mode==='High'?' · BOOST10':'')})} value=${code} onInput=${e=>setCode(e.target.value)} class="w-full rounded-xl border px-3 py-2 text-sm"/>
+    ${code&&html`<p class=${'text-xs '+(ok?'text-emerald-600':'text-red-600')}>${ok?t('promo_ok',{p:pr.p}):pr&&pr.high?t('promo_high'):t('promo_bad')}</p>`}
+    <label class="text-sm flex gap-2 items-center"><input type="checkbox" disabled=${me.points<200} checked=${red} onChange=${e=>setRed(e.target.checked)}/> ${t('redeem',{v:pv})} <span class="text-xs text-slate-400">${t('have',{n:fmt(me.points)})}</span></label></div>
+   <div class='bg-slate-50 rounded-xl p-3 text-sm space-y-1 mb-3'>
+    <div class='flex justify-between'><span>${t('bd_sub')}</span><span>LKR ${fmt(item.p)}</span></div>
+    <div class='flex justify-between'><span>${t('bd_del')} · ${aName(ag)}</span><span>LKR ${fmt(dfee)}</span></div>
+    <p class='text-xs text-slate-500'>${t('bd_eta',{e:t(A.eta)})}</p>
+    ${promoD>0&&html`<div class='flex justify-between text-emerald-700'><span>${t('bd_promo')}</span><span>− LKR ${fmt(promoD)}</span></div>`}
+    ${ptsD>0&&html`<div class='flex justify-between text-emerald-700'><span>${t('bd_pts')}${bday?t('bd_bday'):''}</span><span>− LKR ${fmt(ptsD)}</span></div>`}
+    <div class='flex justify-between font-bold border-t pt-1'><span>${t('bd_total')}</span><span>LKR ${fmt(total)}</span></div></div>
+   <${Protect}/><${Btn} c="w-full bg-indigo-600 text-white mt-3" onClick=${()=>{onPlace(item,{total,sub,dfee,agent:ag,dz,size,eta:A.eta},red?200:0);onClose()}}>${t('place')}<//><//>`;
+}
+function Custom({onClose,onSubmit}){
+  const [f,setF]=useState({title:'',cat:'Bakers',budget:'',desc:''}),bad=checkContact(f.title+' '+f.desc);
+  return html`<${Modal} title=${t('custom_t')} onClose=${onClose}><div class="space-y-3">
+   <${Safe} placeholder=${t('cr_title')} value=${f.title} onChange=${v=>setF({...f,title:v})}/>
+   <select class="w-full rounded-xl border px-3 py-2 text-sm" value=${f.cat} onChange=${e=>setF({...f,cat:e.target.value})}>${CATS.slice(1).map(c=>html`<option key=${c} value=${c}>${t('c_'+c)}</option>`)}</select>
+   <input placeholder=${t('cr_budget')} inputmode="numeric" value=${f.budget} onInput=${e=>setF({...f,budget:e.target.value.replace(/\D/g,'').slice(0,6)})} class="w-full rounded-xl border px-3 py-2 text-sm"/>
+   <${Safe} area=${true} rows="3" placeholder=${t('cr_desc')} value=${f.desc} onChange=${v=>setF({...f,desc:v})}/>
+   <${Btn} c="w-full bg-indigo-600 text-white" disabled=${!f.title.trim()||!!bad} onClick=${()=>{onSubmit(f);onClose()}}>${t('cr_send')}<//></div><//>`;
+}
+
+function Market({sd,onBuy,onReq,reqs}){
+  const [cat,setCat]=useState('All'),top=id=>sd[id]>=20;
+  const list=useMemo(()=>ITEMS.filter(i=>cat==='All'||i.c===cat).sort((a,b)=>(top(b.s)-top(a.s))||(sd[b.s]-sd[a.s])),[cat,sd]);
+  return html`<div>
+   <div class="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">${CATS.map(c=>html`<button key=${c} onClick=${()=>setCat(c)} class=${'shrink-0 rounded-full px-4 py-1.5 text-sm font-medium border '+(cat===c?'bg-indigo-600 text-white border-indigo-600':'bg-white')}>${t('c_'+c)}</button>`)}</div>
+   <button onClick=${onReq} class="w-full my-3 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50 text-indigo-700 font-semibold py-3 text-sm">✨ ${t('custom_t')}</button>
+   ${reqs.map((r,i)=>html`<div key=${i} class="text-xs bg-white border rounded-xl px-3 py-2 mb-1">📝 <b>${r.title}</b> · ${t('c_'+r.cat)}${r.budget?' · LKR '+fmt(+r.budget):''} <span class="text-emerald-600">${t('cr_sent')}</span></div>`)}
+   <div class="grid grid-cols-2 gap-3 mt-2">${list.map(i=>html`<div key=${i.id} class="bg-white rounded-2xl border p-3 flex flex-col">
+     ${top(i.s)&&html`<${Chip} c="self-start bg-amber-100 text-amber-700 mb-1">${t('top_seller')}<//>`}
+     <div class=${'text-4xl text-center py-4 rounded-xl bg-gradient-to-br '+i.g}>${i.e}</div>
+     <p class="font-semibold text-sm mt-2 leading-tight">${t('i'+i.id)}</p><p class="text-xs text-slate-500">${t('seller',{id:i.s})}</p>
+     <span class=${'self-start mt-1 text-[10px] font-semibold rounded-full px-2 py-0.5 '+dTag[i.d]}>🚚 ${t(i.d)}</span>
+     <p class="font-bold mt-1">LKR ${fmt(i.p)}</p><${Btn} c="bg-slate-900 text-white mt-2 !py-1.5" onClick=${()=>onBuy(i)}>${t('buy')}<//></div>`)}</div></div>`;
+}
+
+const stColor={'Placed':'bg-slate-100 text-slate-600','Out for Delivery':'bg-sky-100 text-sky-700','Delivered':'bg-emerald-100 text-emerald-700'};
+function CustOrders({orders,onChat}){
+  const [show,setShow]=useState({});
+  if(!orders.length)return html`<p class="text-sm text-slate-500 text-center py-10">${t('no_orders')}</p>`;
+  return html`<div class="space-y-3"><${Protect}/>${orders.map(o=>html`<div key=${o.id} class="bg-white border rounded-2xl p-4 space-y-2">
+   <div class="flex justify-between gap-2"><b class="text-sm">${o.id} · ${o.item.e} ${t('i'+o.item.id)}</b><${Chip} c=${stColor[o.status]+' shrink-0 self-start'}>${t(stK(o.status))}<//></div>
+   <p class="text-xs text-slate-500">${t('seller',{id:o.seller})} · LKR ${fmt(o.total)} · <b class=${o.escrow==='Released'?'text-emerald-600':'text-amber-600'}>${o.escrow==='Released'?t('e_rel'):t('e_held')}</b></p>
+   <p class='text-xs text-sky-700'>🚚 ${aName(o.agent)} · ${t('z_'+o.dz)} · ${t('bd_eta',{e:t(AGENTS[o.agent].eta)})} · ${t('bd_del')} LKR ${fmt(o.dfee)}</p>
+   ${o.status!=='Delivered'?html`<div class="bg-indigo-50 rounded-xl p-3 flex justify-between items-center gap-2"><div><p class="text-xs text-indigo-700">${t('pin_label')}</p><p class="text-2xl font-mono font-bold tracking-widest">${show[o.id]?o.pin:'••••'}</p></div><${Btn} c="bg-white border" onClick=${()=>setShow({...show,[o.id]:!show[o.id]})}>${show[o.id]?t('hide'):t('reveal')}<//></div><p class="text-[11px] text-slate-500">${t('pin_hint')}</p>`:html`<p class="text-xs text-emerald-700">${t('pin_ok')}</p>`}
+   ${o.proof?html`<div><p class="text-xs font-semibold">${t('proof_from')}</p><img src=${o.proof} class="rounded-xl h-28 mt-1"/>${o.waybill&&html`<p class='text-xs mt-1 font-mono'>${t('waybill_lbl')} ${o.waybill}</p>`}${o.track&&html`<p class="text-xs break-all mt-1">${t('tracking')} <span class="text-indigo-600">${o.track}</span></p>`}</div>`:o.status==='Placed'&&html`<p class="text-xs text-slate-400">${t('wait_proof')}</p>`}
+   <${Btn} c="bg-slate-900 text-white" onClick=${()=>onChat(o.id)}>${t('chat_btn')}<//></div>`)}</div>`;
+}
+
+function Rewards({me,setMe,mode}){
+  const [sim,setSim]=useState(false),[pick,setPick]=useState(10),M=t('months');
+  const pri=me.completed>=10||me.lifetime>=1000,bonus=bonusFor(mode,pri),isBM=me.bMonth===NOW.getMonth();
+  let why=null;
+  if(me.bMonth===null)why=t('w_set');
+  else if(!isBM)why=t('w_notbm',{m:M[me.bMonth]});
+  else if(me.completed<1)why=t('w_first');
+  else if(!sim)why=t('w_30');
+  else if(me.claimed===NOW.getFullYear())why=t('w_claimed');
+  const first=isBM&&me.completed<1;
+  return html`<div class="space-y-3">
+   <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white p-5"><p class="text-sm opacity-80">${t('pts_label')}</p><p class="text-4xl font-bold">${fmt(me.points)}</p>
+    ${pri&&html`<span class="inline-block mt-2 text-xs font-bold bg-amber-300 text-amber-900 rounded-full px-3 py-1">${t('priority')}</span>`}
+    <p class="text-xs opacity-80 mt-2">${t('rw_info',{n:me.completed})}</p></div>
+   <div class="bg-white border rounded-2xl p-4 space-y-2"><p class="font-semibold">${t('bd_title')}</p>
+    ${me.bMonth===null?html`<div class="flex gap-2"><select class="flex-1 rounded-xl border px-3 py-2 text-sm" value=${pick} onChange=${e=>setPick(+e.target.value)}>${M.map((m,i)=>html`<option key=${i} value=${i}>${m}</option>`)}</select><${Btn} c="bg-indigo-600 text-white" onClick=${()=>setMe({...me,bMonth:pick})}>${t('lock')}<//></div><p class="text-xs text-slate-500">${t('lock_hint')}</p>`:html`<p class="text-sm">${t('locked',{m:M[me.bMonth]})} <span class="text-xs text-slate-500">${t('locked_note')}</span></p>`}
+    <p class="text-sm">${t('bonus_line',{n:fmt(bonus),m:mode==='High'?t('m_high'):t('m_std'),p:pri?t('pri_x'):''})}</p>
+    <${Btn} c="w-full bg-fuchsia-600 text-white" disabled=${!!why} onClick=${()=>setMe({...me,points:me.points+bonus,lifetime:me.lifetime+bonus,claimed:NOW.getFullYear()})}>${t('claim')}<//>
+    ${why&&html`<p class=${first?'text-sm bg-fuchsia-50 text-fuchsia-700 rounded-xl p-3':'text-xs text-amber-700'}>${first?'🎁 ':''}${why}</p>`}
+    <label class="text-xs flex gap-2 items-center text-slate-500"><input type="checkbox" checked=${sim} onChange=${e=>setSim(e.target.checked)}/> ${t('sim')}</label></div>
+   <div class="bg-white border rounded-2xl p-4 text-sm"><p class="font-semibold">${t('promo_t')}</p><p class="text-xs">${mode==='High'?t('promo_hi'):t('promo_std')}</p></div>
+   <div class="flex gap-2 flex-wrap"><${Btn} c="bg-white border text-xs" onClick=${()=>setMe({points:340,lifetime:340,completed:3,bMonth:null,claimed:null})}>${t('demo3')}<//><${Btn} c="bg-white border text-xs" onClick=${()=>setMe({points:0,lifetime:0,completed:0,bMonth:null,claimed:null})}>${t('demo0')}<//></div></div>`;
+}
+
+function SellerOrder({o,onChat,setProof,markOut,confirm}){
+  const [track,setTrack]=useState(''),[pin,setPin]=useState(''),[err,setErr]=useState(false),[busy,setBusy]=useState(false),tw=checkContact(track,true),[wb,setWb]=useState(''),ww=checkContact(wb,true,true),cour=AGENTS[o.agent].kind==='c';
+  const file=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>setProof(o.id,r.result);r.readAsDataURL(f)};
+  return html`<div class="bg-white border rounded-2xl p-4 space-y-2">
+   <div class="flex justify-between gap-2"><b class="text-sm">${o.id} · ${o.item.e} ${t('i'+o.item.id)}</b><${Chip} c=${stColor[o.status]+' shrink-0 self-start'}>${t(stK(o.status))}<//></div>
+   <p class="text-xs text-slate-500">${t('buyer',{id:o.buyer})} · LKR ${fmt(o.sub)} · ${o.escrow==='Released'?html`<b class="text-emerald-600">${t('rel_line',{n:fmt(o.net),r:o.rate})}</b>`:html`<b class="text-amber-600">${t('e_held')}</b>`}</p>
+   <div class='bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs space-y-1'><p class='font-semibold'>🚚 ${t('sd_choice')}</p><p>${t('d_agent')}: <b>${aName(o.agent)}</b></p><div class='flex flex-wrap gap-1'><${Chip} c='bg-sky-100 text-sky-700'>${t(AGENTS[o.agent].sp)}<//><${Chip} c='bg-white text-slate-600'>${t(AGENTS[o.agent].cv)}<//></div><p>${t('d_zone')}: ${t('z_'+o.dz)} · ${t('d_size')}: ${t('sz_'+o.size)}</p><p>${t('bd_eta',{e:t(AGENTS[o.agent].eta)})}</p>${o.waybill&&html`<p class='font-mono'>${t('waybill_lbl')} ${o.waybill}</p>`}<p class='text-slate-500'>${t('dfee_note',{n:fmt(o.dfee)})}</p></div>
+   ${o.status==='Placed'&&html`<div class="space-y-2"><p class="text-xs font-semibold">${t('proof_req')}</p>
+     <input type="file" accept="image/*" onChange=${file} class="text-xs w-full"/>
+     <${Btn} c="bg-white border text-xs" onClick=${()=>setProof(o.id,sampleProof())}>${t('sample')}<//>
+     ${o.proof&&html`<img src=${o.proof} class="rounded-xl h-24"/>`}
+     <input placeholder=${t('waybill_ph')} value=${wb} onInput=${e=>setWb(e.target.value)} class=${'w-full rounded-xl border px-3 py-2 text-sm font-mono '+(ww?'border-red-400 bg-red-50':'')}/><${Warn} w=${ww}/>
+     <input placeholder=${t('track_ph')} value=${track} onInput=${e=>setTrack(e.target.value)} class="w-full rounded-xl border px-3 py-2 text-sm"/><${Warn} w=${tw}/>
+     <${Btn} c="w-full bg-sky-600 text-white" disabled=${!o.proof||!!tw||!!ww||(cour&&!wb.trim())} onClick=${()=>markOut(o.id,track.trim(),wb.trim())}>${t('mark_out')}<//>${!o.proof?html`<p class="text-[11px] text-red-500">${t('upload_first')}</p>`:cour&&!wb.trim()&&html`<p class="text-[11px] text-red-500">${t('waybill_req')}</p>`}</div>`}
+   ${o.status==='Out for Delivery'&&html`<div class="space-y-2"><p class="text-xs font-semibold">${t('enter_pin')}</p><div class="flex gap-2"><input inputmode="numeric" maxlength="4" placeholder="••••" value=${pin} onInput=${e=>{setPin(e.target.value.replace(/\D/g,''));setErr(false)}} class="w-24 rounded-xl border px-3 py-2 text-center font-mono tracking-widest"/><${Btn} c="bg-emerald-600 text-white" disabled=${pin.length<4||busy} onClick=${async()=>{setBusy(true);const r=await confirm(o.id,pin);setBusy(false);if(!r.ok){setErr(r.msg);setPin('')}}}>${busy?t('processing'):t('confirm_del')}<//></div>${err&&html`<div role='alert' class='text-xs bg-red-50 border border-red-300 text-red-700 rounded-xl p-2'>⚠️ <b>${t('err_title')}:</b> ${err}</div>`}</div>`}
+   <${Btn} c="bg-slate-900 text-white" onClick=${()=>onChat(o.id)}>${t('prot_chat')}<//></div>`;
+}
+function Tiers({n=-1}){const T4=[['tier1',0,n>=1&&n<=5],['tier2',1,n>=6&&n<=20],['tier3',2,n>=21&&n<=100],['tier4',3,n>100]];
+  return html`<div class="bg-white border rounded-2xl divide-y">${T4.map(x=>html`<div key=${x[0]} class=${'flex justify-between px-4 py-2 text-sm '+(x[2]?'bg-indigo-50 font-semibold':'')}><span>${t(x[0])}</span><span>${x[1]}%</span></div>`)}</div>`}
+function SellerView({orders,sd,sel,setSel,...a}){
+  const mine=orders.filter(o=>o.seller===sel),done=sd[sel],next=rateFor(done+1);
+  const held=mine.filter(o=>o.escrow!=='Released').reduce((s,o)=>s+o.sub,0),rel=mine.filter(o=>o.escrow==='Released').reduce((s,o)=>s+o.net,0);
+  return html`<div class="space-y-3"><select value=${sel} onChange=${e=>setSel(e.target.value)} class="w-full rounded-xl border px-3 py-2 text-sm bg-white">${Object.keys(SELLERS).map(k=>html`<option key=${k}>${k}</option>`)}</select>
+   <div class="grid grid-cols-2 gap-2 text-center">
+    <div class="bg-white border rounded-2xl p-3"><p class="text-2xl font-bold">${done}</p><p class="text-xs text-slate-500">${t('completed')}</p></div>
+    <div class="bg-white border rounded-2xl p-3"><p class="text-2xl font-bold text-indigo-600">${next}%</p><p class="text-xs text-slate-500">${t('next_rate')} ${done<5?t('founding'):''}</p></div>
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3"><p class="text-lg font-bold">LKR ${fmt(held)}</p><p class="text-xs text-slate-500">${t('e_held')}</p></div>
+    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3"><p class="text-lg font-bold">LKR ${fmt(rel)}</p><p class="text-xs text-slate-500">${t('released')}</p></div></div>
+   <${Tiers} n=${done+1}/>
+   ${mine.length?mine.map(o=>html`<${SellerOrder} key=${o.id} o=${o} ...${a}/>`):html`<p class="text-sm text-slate-500 text-center py-6">${t('no_so',{id:sel})}</p>`}
+   <p class="text-xs text-slate-400">${t('seller_priv')}</p></div>`;
+}
+
+function PinConfirm({o,confirm}){
+  const [pin,setPin]=useState(''),[err,setErr]=useState(false),[busy,setBusy]=useState(false);
+  return html`<div class='mt-2'><div class='flex gap-2'><input inputmode='numeric' maxlength='4' placeholder='••••' value=${pin} onInput=${e=>{setPin(e.target.value.replace(/\D/g,''));setErr(false)}} class='w-20 rounded-lg border px-2 py-1 text-center font-mono tracking-widest'/><${Btn} c='bg-emerald-600 text-white !py-1 !px-3' disabled=${pin.length<4||busy} onClick=${async()=>{setBusy(true);const r=await confirm(o.id,pin);setBusy(false);if(!r.ok){setErr(r.msg);setPin('')}}}>${busy?t('processing'):t('confirm_del')}<//></div>${err&&html`<div role='alert' class='mt-1 bg-red-50 border border-red-300 text-red-700 rounded-lg p-2'>⚠️ <b>${t('err_title')}:</b> ${err}</div>`}</div>`;
+}
+function Admin({orders,sd,flags,mode,setMode,confirm}){
+  const held=orders.filter(o=>o.escrow!=='Released').reduce((s,o)=>s+o.total,0),fee=orders.reduce((s,o)=>s+(o.fee||0),0);
+  return html`<div class="space-y-3">
+   <div class=${'rounded-2xl p-4 border '+(mode==='High'?'bg-fuchsia-50 border-fuchsia-300':'bg-white')}><p class="font-semibold">${t('scal')}</p>
+    <div class="grid grid-cols-2 gap-1 mt-2 bg-slate-100 rounded-xl p-1">${[['Standard','m_std'],['High','m_hb']].map(([k,l])=>html`<button key=${k} onClick=${()=>setMode(k)} class=${'rounded-lg py-1.5 text-sm font-semibold '+(mode===k?'bg-white shadow text-indigo-700':'text-slate-500')}>${t(l)}</button>`)}</div>
+    <p class="text-xs mt-2">${t('ad_info',{a:bonusFor(mode,false),b:bonusFor(mode,true),p:'DROPSL5'+(mode==='High'?' + BOOST10 (10%)':'')})}<br/>${t('ad_req')}</p></div>
+   <div class="grid grid-cols-3 gap-2 text-center text-xs"><div class="bg-white border rounded-xl p-2"><b class="text-base">${orders.length}</b><br/>${t('s_orders')}</div><div class="bg-amber-50 border rounded-xl p-2"><b class="text-base">${fmt(held)}</b><br/>${t('s_escrow')}</div><div class="bg-emerald-50 border rounded-xl p-2"><b class="text-base">${fmt(fee)}</b><br/>${t('s_fees')}</div></div>
+   <p class="font-semibold text-sm">${t('all_orders')}</p>
+   ${orders.map(o=>html`<div key=${o.id} class="bg-white border rounded-xl p-3 text-xs flex gap-2 items-center">${o.proof?html`<img src=${o.proof} class="h-12 w-16 rounded-lg object-cover"/>`:html`<div class="h-12 w-16 shrink-0 rounded-lg bg-slate-100 text-center text-[10px] flex items-center justify-center">${t('no_proof')}</div>`}
+     <div class="flex-1"><b>${o.id}</b> · ${o.seller} → #${o.buyer}<br/>LKR ${fmt(o.total)} · 🚚 ${aName(o.agent)} · ${t(stK(o.status))} · <b class=${o.escrow==='Released'?'text-emerald-600':'text-amber-600'}>${o.escrow==='Released'?t('released'):t('e_adm')}</b><br/>${t('comm')}: ${o.escrow==='Released'?o.rate+'% = LKR '+fmt(o.fee):t('comm_will',{r:rateFor(sd[o.seller]+1)})}${o.status==='Out for Delivery'&&html`<${PinConfirm} o=${o} confirm=${confirm}/>`}</div></div>`)}
+   <p class="font-semibold text-sm">${t('flags_t',{n:flags.length})}</p>
+   ${flags.length?flags.map((f,i)=>html`<div key=${i} class="bg-red-50 border border-red-200 rounded-xl p-2 text-xs"><b>${f.who}</b> · ${f.order} · ${t('b_'+f.reason)}<br/>“${f.text}”</div>`):html`<p class="text-xs text-slate-400">${t('no_flags')}</p>`}
+   <p class="font-semibold text-sm">${t('sellers_t')}</p>
+   <div class="bg-white border rounded-2xl divide-y">${Object.entries(sd).map(([k,n])=>html`<div key=${k} class="flex justify-between gap-2 px-4 py-2 text-sm"><span>${k} ${n>=20?'⭐':''}</span><span>${t('next',{n:n,r:rateFor(n+1)})}</span></div>`)}</div></div>`;
+}
+
+function AuthModal({onClose,onDone,profiles}){
+  const [step,setStep]=useState('login'),[tab,setTab]=useState('phone'),[ph,setPh]=useState(''),[em,setEm]=useState(''),[otp,setOtp]=useState(''),[err,setErr]=useState(null),[pend,setPend]=useState(null);
+  const [ar,setAr]=useState('Customer'),[zone,setZone]=useState('metro'),[bm,setBm]=useState('');
+  const M=t('months'),eq='w-full rounded-xl border py-3 text-sm font-semibold flex items-center justify-center gap-2 bg-white active:scale-95 transition';
+  const digits=ph.replace(/\D/g,'').replace(/^0/,''),okPh=/^7\d{8}$/.test(digits),okEm=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em);
+  const finish=u=>{if(profiles[u.id])onDone(profiles[u.id],false,'');else{setPend(u);setStep('onboard')}};
+  const phoneUser=()=>({id:'p'+digits,kind:'phone',verified:true,mask:'+94 '+digits.slice(0,2)+' ••• '+digits.slice(-4)});
+  const emailUser=()=>({id:'e'+em.toLowerCase(),kind:'email',verified:false,mask:em[0]+'•••'+em.slice(em.indexOf('@'))});
+  const note=html`<p class='text-[11px] text-slate-400 mt-3'>${t('privacy_note')}<br/>${t('demo_note')}</p>`;
+  if(step==='onboard')return html`<${Modal} title=${t('ob_t')} onClose=${onClose}><div class='space-y-3'>
+    <p class='text-xs font-semibold'>${t('ob_role')}</p>
+    <div class='grid grid-cols-2 gap-2'>${[['Customer','role_buyer','🛍️'],['Seller','role_seller','🏪']].map(([k,l,i])=>html`<button key=${k} onClick=${()=>setAr(k)} class=${'rounded-xl border py-3 text-sm font-semibold '+(ar===k?'border-indigo-600 bg-indigo-50 text-indigo-700':'bg-white')}>${i} ${t(l)}</button>`)}</div>
+    <p class='text-xs font-semibold'>${t('ob_zone')}</p>
+    <select class='w-full rounded-xl border px-3 py-2 text-sm' value=${zone} onChange=${e=>setZone(e.target.value)}>${['metro','suburb','out'].map(z=>html`<option key=${z} value=${z}>${t('z_'+z)}</option>`)}</select>
+    <p class='text-xs font-semibold'>${t('ob_bday')}</p>
+    <select class='w-full rounded-xl border px-3 py-2 text-sm' value=${bm} onChange=${e=>setBm(e.target.value)}><option value=''>${t('ob_skip')}</option>${M.map((m,i)=>html`<option key=${i} value=${i}>${m}</option>`)}</select>
+    <p class='text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3'>${t('ob_notice')}</p>
+    <${Btn} c='w-full bg-indigo-600 text-white' onClick=${()=>onDone({...pend,role:ar==='Seller'?'Seller':'Buyer',zone,onboarded:true},true,bm)}>${t('ob_done')}<//></div><//>`;
+  if(step==='otp')return html`<${Modal} title=${t('otp_t')} onClose=${onClose}><div class='space-y-3'>
+    <p class='text-xs text-slate-500'>+94 ${digits}</p><p class='text-xs bg-sky-50 text-sky-700 rounded-xl p-2'>${t('otp_demo')}</p>
+    <input inputmode='numeric' maxlength='4' value=${otp} onInput=${e=>{setOtp(e.target.value.replace(/\D/g,''));setErr(null)}} class='w-full rounded-xl border px-3 py-3 text-center text-xl font-mono tracking-widest' placeholder='••••'/>
+    ${err&&html`<p class='text-xs text-red-600'>${t(err)}</p>`}
+    <div class='grid grid-cols-2 gap-2'><${Btn} c='bg-white border' onClick=${()=>setStep('contact')}>${t('back')}<//><${Btn} c='bg-indigo-600 text-white' disabled=${otp.length<4} onClick=${()=>otp==='1234'?finish(phoneUser()):setErr('bad_code')}>${t('verify')}<//></div></div><//>`;
+  if(step==='contact')return html`<${Modal} title=${t('login_t')} onClose=${onClose}><div class='space-y-3'>
+    <div class='grid grid-cols-2 gap-1 bg-slate-100 rounded-xl p-1'>${[['phone','tab_phone'],['email','tab_email']].map(([k,l])=>html`<button key=${k} onClick=${()=>{setTab(k);setErr(null)}} class=${'rounded-lg py-1.5 text-sm font-semibold '+(tab===k?'bg-white shadow text-indigo-700':'text-slate-500')}>${t(l)}</button>`)}</div>
+    ${tab==='phone'?html`<div class='flex gap-2'><span class='rounded-xl border bg-slate-50 px-3 py-2 text-sm font-semibold'>+94</span><input inputmode='numeric' placeholder='7X XXX XXXX' value=${ph} onInput=${e=>{setPh(e.target.value);setErr(null)}} class='flex-1 rounded-xl border px-3 py-2 text-sm'/></div>`:html`<input type='email' placeholder='you@example.com' value=${em} onInput=${e=>{setEm(e.target.value);setErr(null)}} class='w-full rounded-xl border px-3 py-2 text-sm'/>`}
+    ${err&&html`<p class='text-xs text-red-600'>${t(err)}</p>`}
+    <div class='grid grid-cols-2 gap-2'><${Btn} c='bg-white border' onClick=${()=>setStep('login')}>${t('back')}<//><${Btn} c='bg-indigo-600 text-white' onClick=${()=>{if(tab==='phone')okPh?setStep('otp'):setErr('bad_phone');else okEm?finish(emailUser()):setErr('bad_email')}}>${tab==='phone'?t('send_code'):t('c_phone').split(' / ')[1]&&t('verify')}<//></div>${note}</div><//>`;
+  return html`<${Modal} title=${t('login_t')} onClose=${onClose}><div class='space-y-2'>
+    <button class=${eq} onClick=${()=>finish({id:'google',kind:'google',verified:true})}><span class='font-bold text-blue-600 text-base'>G</span>${t('c_google')}</button>
+    <button class=${eq} onClick=${()=>finish({id:'apple',kind:'apple',verified:true})}><span class='text-base'>🍎</span>${t('c_apple')}</button>
+    <button class=${eq} onClick=${()=>setStep('contact')}><span class='text-base'>📱</span>${t('c_phone')}</button>${note}</div><//>`;
+}
+function UserBar({user,onLogin,onOut,onVerify,pri,me,role}){
+  const acct=!user?'':user.kind==='google'?t('acct_google'):user.kind==='apple'?t('acct_apple'):user.mask;
+  return html`<div class='mt-2'><div class='flex items-center justify-between gap-2'>
+   ${user?html`<div class='flex items-center gap-2 min-w-0'><span class='h-8 w-8 shrink-0 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center'>${user.kind[0].toUpperCase()}</span>
+     <div class='min-w-0'><p class='text-xs font-semibold truncate'>${acct}</p><div class='flex flex-wrap gap-1'><${Chip} c=${user.verified?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-700'}>${user.verified?t('u_verified'):t('u_unver')}<//><${Chip} c='bg-indigo-100 text-indigo-700'>${t(user.role==='Seller'?'r_Seller':'r_Customer')}<//>${pri&&html`<${Chip} c='bg-amber-100 text-amber-700'>${t('priority')}<//>`}</div></div></div>`
+    :html`<${Btn} c='bg-indigo-600 text-white !py-1.5' onClick=${onLogin}>${t('login_btn')}<//>`}
+   <div class='flex items-center gap-2 shrink-0'>${role==='Customer'&&html`<span class='text-xs bg-indigo-50 text-indigo-700 rounded-full px-2 py-1 font-semibold whitespace-nowrap'>⭐ ${fmt(me.points)}</span>`}${user&&html`<button class='text-[11px] text-slate-400 underline' onClick=${onOut}>${t('u_out')}</button>`}</div></div>
+   ${user&&!user.verified&&html`<button onClick=${onVerify} class='text-[11px] text-indigo-600 underline mt-1'>${t('u_verify_btn')}</button>`}</div>`;
+}
+
+function App(){
+  const [lang,setLang]=useState(0);LI=lang;
+  const [role,setRole]=useState('Customer'),[tab,setTab]=useState('market'),[mode,setMode]=useState('Standard');
+  const [me,setMe]=useState({points:340,lifetime:340,completed:3,bMonth:null,claimed:null});
+  const [sd,setSd]=useState(SELLERS);
+  const [orders,setOrders]=useState(()=>[{id:'ORD-1001',item:ITEMS[0],seller:'#DSL-101',buyer:'C-2048',total:2850,sub:2400,dfee:450,agent:'local',dz:'metro',size:'fragile',eta:'eta_12',pin:pin4(),status:'Placed',escrow:'Held in Escrow',proof:null,track:'',chat:[{f:'s',k:'seed'}]}]);
+  const [flags,setFlags]=useState([]),[reqs,setReqs]=useState([]),[sel,setSel]=useState('#DSL-101');
+  const [chat,setChat]=useState(null),[buy,setBuy]=useState(null),[custom,setCustom]=useState(false);
+  const [user,setUser]=useState(null),[profiles,setProfiles]=useState({}),[auth,setAuth]=useState(false),[toast,setToast]=useState(null);
+  useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(null),7000);return()=>clearTimeout(id)},[toast]);
+  const onAuth=(u,isNew,bm)=>{setUser(u);if(isNew){setProfiles(p=>({...p,[u.id]:u}));if(bm!==''&&bm!=null)setMe(m=>m.bMonth===null?{...m,bMonth:+bm}:m)}setRole(u.role==='Seller'?'Seller':'Customer');setAuth(false)};
+  useEffect(()=>{document.documentElement.lang=LANGS[lang][0]},[lang]);
+  const upd=(id,fn)=>setOrders(os=>os.map(o=>o.id===id?fn(o):o));
+  const addMsg=(id,m)=>upd(id,o=>({...o,chat:[...o.chat,m]}));
+  const place=(item,d,used)=>{const id='ORD-'+(1001+orders.length);setOrders(os=>[{id,item,seller:item.s,buyer:'C-2048',...d,pin:pin4(),status:'Placed',escrow:'Held in Escrow',proof:null,track:'',chat:[{f:'sys',k:'sys_escrow'}]},...os]);setMe(m=>({...m,points:m.points-used}));setTab('orders')};
+  const markOut=(id,track,wb)=>upd(id,o=>({...o,status:'Out for Delivery',track,waybill:wb||'',chat:[...o.chat,{f:'sys',k:'sys_out',img:o.proof,link:track||null,wb:wb||null}]}));
+  const bonus=mode==='High'?1000:100; // p_birthday_bonus_points (isHighProfitMode ? 1000 : 100)
+  /* Offline stand-in for the Supabase RPC: same {data,error} shape, used only when SUPABASE_URL is blank */
+  const mockSettle=(o,pin)=>{if(o.pin!==pin)return {data:null,error:{message:t('bad_pin')}};
+    const rate=rateFor(sd[o.seller]+1),fee=Math.round(o.sub*rate/100);
+    const elig=me.bMonth===NOW.getMonth()&&me.completed>=1&&me.claimed!==NOW.getFullYear();
+    const pts=Math.floor(o.sub/100)+(elig?bonus:0);
+    return {data:{success:true,seller_payout_lkr:o.sub-fee,commission_rate:rate,buyer_points_awarded:pts},error:null}};
+  /* Refresh orders + profile after a successful settle. With Supabase, swap this body for your own select() queries. */
+  const refreshState=async(o,d)=>{const base=Math.floor(o.sub/100),gotBonus=d.buyer_points_awarded>base;
+    upd(o.id,x=>({...x,status:'Delivered',escrow:'Released',rate:d.commission_rate,fee:Math.round(x.sub*d.commission_rate/100),net:d.seller_payout_lkr}));
+    setSd(s=>({...s,[o.seller]:s[o.seller]+1}));
+    setMe(m=>({...m,completed:m.completed+1,points:m.points+d.buyer_points_awarded,lifetime:m.lifetime+d.buyer_points_awarded,claimed:gotBonus?NOW.getFullYear():m.claimed}))};
+  const confirm=async(id,pin)=>{const o=orders.find(x=>x.id===id);let res;
+    try{res=supabaseClient?await supabaseClient.rpc('confirm_delivery_and_settle_order',{p_order_id:o.id,p_entered_pin:pin,p_birthday_bonus_points:bonus}):mockSettle(o,pin)}catch(e){res={data:null,error:{message:t('err_net')}}}
+    const {data,error}=res;
+    if(error)return {ok:false,msg:error.message||t('err_net')};
+    if(!data||!data.success)return {ok:false,msg:(data&&(data.message||data.error))||t('bad_pin')};
+    await refreshState(o,data);setToast(data);return {ok:true}};
+  const pri=me.completed>=10||me.lifetime>=1000,co=chat&&orders.find(o=>o.id===chat.id);
+  return html`<div class=${'max-w-md mx-auto min-h-screen pb-10 l-'+LANGS[lang][0]}>
+   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b px-4 pt-3 pb-2"><div class="flex justify-between items-center gap-2"><h1 class="text-xl font-extrabold text-indigo-700 shrink-0">Drop<span class="text-fuchsia-600">SL</span>.lk</h1>
+    <div class="flex items-center gap-2">
+     <div class="flex bg-slate-100 rounded-lg p-0.5">${LANGS.map(([k,l],i)=>html`<button key=${k} onClick=${()=>setLang(i)} class=${'px-2 py-1 rounded-md text-xs font-semibold '+(lang===i?'bg-white shadow text-indigo-700':'text-slate-500')}>${l}</button>`)}</div></div></div>
+    <div class="grid grid-cols-3 gap-1 mt-2 bg-slate-100 rounded-xl p-1">${['Customer','Seller','Admin'].map(r=>html`<button key=${r} onClick=${()=>setRole(r)} class=${'rounded-lg py-1.5 text-sm font-semibold '+(role===r?'bg-white shadow text-indigo-700':'text-slate-500')}>${t('r_'+r)}</button>`)}</div>
+    <${UserBar} user=${user} onLogin=${()=>setAuth(true)} onOut=${()=>setUser(null)} onVerify=${()=>setUser(u=>({...u,verified:true}))} pri=${pri} me=${me} role=${role}/></header>
+   <main class="px-4 pt-3">
+    ${role==='Customer'&&html`<div>
+     <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white p-5 mb-3"><h2 class="text-2xl font-extrabold">${t('hero_h')}</h2><p class="text-sm opacity-90 mt-1">${t('hero_p')}</p>
+      <div class="flex flex-wrap gap-2 mt-3"><${Chip} c="bg-white text-emerald-700">${t('hero_prot')}<//><${Chip} c="bg-amber-300 text-amber-900">${t('hero_found')}<//>${pri&&html`<${Chip} c="bg-white text-amber-700">${t('priority')}<//>`}</div></div>
+     <div class="flex gap-4 mb-3 text-sm font-semibold border-b overflow-x-auto">${[['market',t('tab_m')],['orders',t('tab_o',{n:orders.filter(o=>o.status!=='Delivered').length})],['rewards',t('tab_r')]].map(([k,l])=>html`<button key=${k} onClick=${()=>setTab(k)} class=${'pb-2 whitespace-nowrap '+(tab===k?'border-b-2 border-indigo-600 text-indigo-700':'text-slate-400')}>${l}</button>`)}</div>
+     ${tab==='market'&&html`<${Market} sd=${sd} onBuy=${setBuy} onReq=${()=>setCustom(true)} reqs=${reqs}/>`}
+     ${tab==='orders'&&html`<${CustOrders} orders=${orders} onChat=${id=>setChat({id,role:'c'})}/>`}
+     ${tab==='rewards'&&html`<${Rewards} me=${me} setMe=${setMe} mode=${mode}/>`}</div>`}
+    ${role==='Seller'&&html`<${SellerView} orders=${orders} sd=${sd} sel=${sel} setSel=${setSel} onChat=${id=>setChat({id,role:'s'})} setProof=${(id,p)=>upd(id,o=>({...o,proof:p}))} markOut=${markOut} confirm=${confirm}/>`}
+    ${role==='Admin'&&html`<${Admin} orders=${orders} sd=${sd} flags=${flags} mode=${mode} setMode=${setMode} confirm=${confirm}/>`}
+   </main>
+   ${co&&html`<${Chat} o=${co} role=${chat.role} onClose=${()=>setChat(null)} addMsg=${addMsg} flag=${f=>setFlags(x=>[f,...x])}/>`}
+   ${buy&&html`<${Checkout} item=${buy} me=${me} zone=${user&&user.zone} mode=${mode} onClose=${()=>setBuy(null)} onPlace=${place}/>`}
+   ${toast&&html`<div role='status' onClick=${()=>setToast(null)} class='fixed inset-x-3 z-[60] max-w-md mx-auto bg-emerald-600 text-white rounded-2xl shadow-lg p-4 text-sm' style=${{top:'calc(env(safe-area-inset-top,0px) + 12px)'}}><p class='font-bold'>✅ ${t('toast_ok')}</p><p>${t('toast_payout')}: LKR ${fmt(toast.seller_payout_lkr)}</p><p>${t('comm')}: ${toast.commission_rate}%</p><p>${t('toast_pts')}: ${fmt(toast.buyer_points_awarded)}</p></div>`}
+   ${auth&&html`<${AuthModal} onClose=${()=>setAuth(false)} onDone=${onAuth} profiles=${profiles}/>`}
+   ${custom&&html`<${Custom} onClose=${()=>setCustom(false)} onSubmit=${r=>setReqs(x=>[r,...x])}/>`}
+  </div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script></body></html>
