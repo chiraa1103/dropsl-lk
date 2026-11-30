@@ -1,0 +1,17 @@
+const L = require('../public/logic.js'); const assert = require('assert');
+const blocked = ['0771234567', '+94 77 123 4567', '0 7 7 1 2 3 4 5 6 7', '94771234567', 'a@b.com', 'whatsapp me', 'my insta', 'fb', 'tik tok', 'telegram', 'www.site.lk', 'https://x.com', 'wh at sapp', '077-123-4567'];
+blocked.forEach(s => assert(L.checkContact(s), 'should block: ' + s));
+['Please deliver by 5pm', '2 pieces, no nuts', 'Order 1001 ready'].forEach(s => assert.strictEqual(L.checkContact(s), null, 'should allow: ' + s));
+assert.strictEqual(L.checkContact('KB-204518', 'waybill'), null);
+assert.strictEqual(L.checkContact('https://pickme.lk/track/abc123', 'track'), null);
+assert.strictEqual(L.checkContact('0771234567', 'waybill'), 'phone');
+[[1,0],[5,0],[6,1],[20,1],[21,2],[100,2],[101,3]].forEach(([n,r]) => assert.strictEqual(L.rateFor(n), r, 'rate ' + n));
+assert.strictEqual(L.avail('pickme', 'out', 'metro'), 'unavail_far');
+assert.strictEqual(L.avail('local', 'metro', 'suburb'), 'unavail_loc');
+assert.strictEqual(L.avail('koombiyo', 'out', 'out'), null);
+assert.strictEqual(L.delFee('pickme', 'metro', 'fragile'), 650);
+const q = L.quote({ price: 2400, agent: 'local', zone: 'metro', size: 'fragile', sellerZone: 'metro', redeem: true, promo: 'dropsl5', mode: 'standard', points: 340, birthdayMonth: 11, completed: 3, month: 11 });
+assert.deepStrictEqual([q.dfee, q.promoD, q.ptsD, q.sub, q.total], [450, 120, 150, 2130, 2580]);
+assert.strictEqual(L.quote({ price: 1000, agent: 'koombiyo', zone: 'out', size: 'light', sellerZone: 'metro', promo: 'BOOST10', mode: 'standard', points: 0, completed: 0, month: 11 }).promoErr, 'promo_high');
+assert.strictEqual(L.zoneOf('Colombo 05'), 'metro'); assert.strictEqual(L.zoneOf('Kandy'), 'out');
+console.log('logic tests passed');

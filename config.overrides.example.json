@@ -1,0 +1,5 @@
+{
+  "STATUS": { "placed": "placed", "out": "out_for_delivery", "delivered": "delivered" },
+  "ESCROW": { "held": "held", "released": "released" },
+  "ROLE": { "buyer": "buyer", "seller": "seller", "admin": "admin" }
+}

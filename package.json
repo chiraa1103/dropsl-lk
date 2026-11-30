@@ -1,0 +1,11 @@
+{
+  "name": "dropsl-lk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DropSL.lk - mobile-first marketplace with escrow, PIN delivery and Supabase backend",
+  "scripts": {
+    "build": "node scripts/gen-config.js",
+    "test": "node scripts/test.js",
+    "dev": "node scripts/gen-config.js && npx serve public -l 3000"
+  }
+}
