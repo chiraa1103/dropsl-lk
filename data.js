@@ -1,6 +1,10 @@
-/* Supabase data layer. Every call returns {ok:true,data} or {ok:false,error:{where,message,code,details,hint}} so the UI can show the exact error. */
-(function (g) {
-  const C = g.DROPSL_CONFIG || {};
+const rawC = g.DROPSL_CONFIG || {};
+  const C = {
+    SUPABASE_URL: rawC.SUPABASE_URL || rawC.supabaseUrl || '',
+    SUPABASE_ANON_KEY: rawC.SUPABASE_ANON_KEY || rawC.supabaseAnonKey || '',
+  };
+  const ready = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && g.supabase);
+  const sb = ready ? g.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
   const ready = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && g.supabase);
   const sb = ready ? g.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
 
