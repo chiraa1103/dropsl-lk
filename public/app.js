@@ -396,3 +396,22 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 })();
+window.confirmOrderReceivedByBuyer = async function (orderId) {
+  try {
+    const client = typeof sb !== 'undefined' ? sb : (typeof supabase !== 'undefined' ? supabase : null);
+    if (!client) throw new Error('Supabase client not found');
+
+    const { error } = await client.rpc('confirm_delivery_and_settle_order', {
+      p_order_id: orderId,
+      p_entered_pin: null,
+      p_birthday_bonus_points: 0
+    });
+
+    if (error) throw error;
+
+    alert('Delivery confirmed! Seller payment released and loyalty points updated.');
+    window.location.reload();
+  } catch (err) {
+    alert('Failed to confirm delivery: ' + (err?.message || err));
+  }
+};
