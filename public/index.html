@@ -24,7 +24,7 @@ body{background:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI","Noto San
 <script src="logic.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
-<script
+<script>
   window.confirmOrderReceivedByBuyer = async function (orderId) {
     try {
       const { error } = await supabase.rpc('confirm_delivery_and_settle_order', {
