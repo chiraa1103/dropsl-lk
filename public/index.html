@@ -23,7 +23,8 @@ body{background:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI","Noto San
 <script src="i18n.js"></script>
 <script src="logic.js"></script>
 <script src="data.js"></script>
-<script src="app.js"></script async function confirmOrderReceivedByBuyer(orderId) {
+<script src="app.js"></script>
+<script  async function confirmOrderReceivedByBuyer(orderId) {
   try {
     const { data, error } = await supabase.rpc('confirm_delivery_and_settle_order', {
       p_order_id: orderId,
@@ -38,5 +39,5 @@ body{background:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI","Noto San
   } catch (err) {
     alert('Failed to confirm delivery: ' + err.message);
   }
-}>
+}></script>
 </body></html>
