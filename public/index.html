@@ -24,20 +24,4 @@ body{background:#f8fafc;font-family:system-ui,-apple-system,"Segoe UI","Noto San
 <script src="logic.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
-<script  async function confirmOrderReceivedByBuyer(orderId) {
-  try {
-    const { data, error } = await supabase.rpc('confirm_delivery_and_settle_order', {
-      p_order_id: orderId,
-      p_entered_pin: null,
-      p_birthday_bonus_points: 0
-    });
-
-    if (error) throw error;
-
-    alert('Delivery confirmed! Seller payment released and loyalty points updated.');
-    location.reload();
-  } catch (err) {
-    alert('Failed to confirm delivery: ' + err.message);
-  }
-}></script>
 </body></html>
